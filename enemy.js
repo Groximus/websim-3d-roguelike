@@ -24,16 +24,12 @@ export class EnemyManager {
       this.spawnInterval = Math.max(0.5, this.spawnInterval * 0.99);
     }
 
-    // Update enemies - move toward player
+    // Update enemies - move straight forward
     for (let i = this.enemies.length - 1; i >= 0; i--) {
       const enemy = this.enemies[i];
 
-      // Move toward player
-      const dirToPlayer = new THREE.Vector3()
-        .subVectors(player.position, enemy.mesh.position)
-        .normalize();
-
-      enemy.mesh.position.add(dirToPlayer.multiplyScalar(3 * deltaTime));
+      // Move straight forward (negative Z direction)
+      enemy.mesh.position.z -= 5 * deltaTime;
       enemy.label.position.copy(enemy.mesh.position);
       enemy.label.position.y += 1;
 
@@ -140,7 +136,7 @@ export class EnemyManager {
     });
     const mesh = new THREE.Mesh(geometry, material);
 
-    const x = (Math.random() - 0.5) * 8;
+    const x = (Math.random() - 0.5) * 10; // Spawn within -5 to 5
     // Enemies always spawn 30-40 units ahead of player
     const z = 30 + Math.random() * 10;
     mesh.position.set(x, 0, z);
