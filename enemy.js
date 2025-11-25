@@ -7,10 +7,14 @@ export class EnemyManager {
     this.enemies = [];
     this.spawnCooldown = 0;
     this.spawnInterval = 1.5;
+    this.healthScaling = 1; // Exponential health scaling
   }
 
   update(deltaTime, player) {
     if (this.gameState.gameOver) return;
+
+    // Increase health scaling exponentially
+    this.healthScaling += deltaTime * 0.05;
 
     // Spawn enemies
     this.spawnCooldown -= deltaTime;
@@ -26,16 +30,19 @@ export class EnemyManager {
 
       // Move towards player
       const dirToPlayer = new THREE.Vector3()
-        .subVectors(player.position, enemy.position)
+        .subVectors(player.position, enemy.mesh.position)
         .normalize();
 
-      enemy.position.add(dirToPlayer.multiplyScalar(3 * deltaTime));
+      enemy.mesh.position.add(dirToPlayer.multiplyScalar(3 * deltaTime));
+      enemy.label.position.copy(enemy.mesh.position);
+      enemy.label.position.y += 1;
 
       // Check collision with player
-      const distToPlayer = enemy.position.distanceTo(player.position);
+      const distToPlayer = enemy.mesh.position.distanceTo(player.position);
       if (distToPlayer < 1) {
         player.takeDamage();
-        this.scene.remove(enemy);
+        this.scene.remove(enemy.mesh);
+        this.scene.remove(enemy.label);
         this.enemies.splice(i, 1);
         continue;
       }
@@ -43,9 +50,10 @@ export class EnemyManager {
       // Check collision with companion
       let hitCompanion = false;
       for (const companion of player.companions) {
-        if (enemy.position.distanceTo(companion.position) < 0.9) {
+        if (enemy.mesh.position.distanceTo(companion.position) < 0.9) {
           player.takeDamage();
-          this.scene.remove(enemy);
+          this.scene.remove(enemy.mesh);
+          this.scene.remove(enemy.label);
           this.enemies.splice(i, 1);
           hitCompanion = true;
           break;
@@ -57,16 +65,23 @@ export class EnemyManager {
       let hitByBullet = false;
       for (let j = player.bullets.length - 1; j >= 0; j--) {
         const bullet = player.bullets[j];
-        if (enemy.position.distanceTo(bullet.position) < 0.6) {
-          this.scene.remove(enemy);
+        if (enemy.mesh.position.distanceTo(bullet.position) < 0.6) {
           this.scene.remove(bullet);
-          this.enemies.splice(i, 1);
           player.bullets.splice(j, 1);
-          this.gameState.score += 10;
+          
+          enemy.health--;
+          this.updateEnemyLabel(enemy);
+          
+          if (enemy.health <= 0) {
+            this.scene.remove(enemy.mesh);
+            this.scene.remove(enemy.label);
+            this.enemies.splice(i, 1);
+            this.gameState.score += 10;
 
-          // Chance to spawn companion
-          if (Math.random() < 0.15) {
-            player.addCompanion();
+            // Chance to spawn companion
+            if (Math.random() < 0.15) {
+              player.addCompanion();
+            }
           }
 
           hitByBullet = true;
@@ -76,11 +91,44 @@ export class EnemyManager {
       if (hitByBullet) continue;
 
       // Remove if too far behind
-      if (enemy.position.z < player.position.z - 20) {
-        this.scene.remove(enemy);
+      if (enemy.mesh.position.z < player.position.z - 20) {
+        this.scene.remove(enemy.mesh);
+        this.scene.remove(enemy.label);
         this.enemies.splice(i, 1);
       }
     }
+  }
+
+  createTextSprite(text) {
+    const canvas = document.createElement('canvas');
+    const size = 256;
+    canvas.width = size;
+    canvas.height = size;
+    const context = canvas.getContext('2d');
+    
+    context.fillStyle = 'rgba(0, 0, 0, 0.7)';
+    context.fillRect(0, 0, size, size);
+    
+    context.font = 'bold 120px Noto Sans';
+    context.fillStyle = 'white';
+    context.textAlign = 'center';
+    context.textBaseline = 'middle';
+    context.fillText(text, size / 2, size / 2);
+    
+    const texture = new THREE.CanvasTexture(canvas);
+    const material = new THREE.SpriteMaterial({ map: texture });
+    const sprite = new THREE.Sprite(material);
+    sprite.scale.set(1, 1, 1);
+    
+    return sprite;
+  }
+
+  updateEnemyLabel(enemy) {
+    this.scene.remove(enemy.label);
+    enemy.label = this.createTextSprite(enemy.health.toString());
+    enemy.label.position.copy(enemy.mesh.position);
+    enemy.label.position.y += 1;
+    this.scene.add(enemy.label);
   }
 
   spawnEnemy(playerZ) {
@@ -90,13 +138,22 @@ export class EnemyManager {
       emissive: 0xff0000,
       emissiveIntensity: 0.3
     });
-    const enemy = new THREE.Mesh(geometry, material);
+    const mesh = new THREE.Mesh(geometry, material);
 
     const x = (Math.random() - 0.5) * 8;
     const z = playerZ + 30 + Math.random() * 10;
-    enemy.position.set(x, 0, z);
+    mesh.position.set(x, 0, z);
 
-    this.scene.add(enemy);
-    this.enemies.push(enemy);
+    // Calculate health with exponential scaling
+    const baseHealth = Math.floor(Math.pow(this.healthScaling, 1.3));
+    const health = Math.max(1, baseHealth + Math.floor(Math.random() * Math.max(1, baseHealth)));
+
+    const label = this.createTextSprite(health.toString());
+    label.position.set(x, 1, z);
+
+    this.scene.add(mesh);
+    this.scene.add(label);
+    
+    this.enemies.push({ mesh, label, health });
   }
 }
