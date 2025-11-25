@@ -22,21 +22,31 @@ const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
 directionalLight.position.set(5, 10, 5);
 scene.add(directionalLight);
 
-// Ground
-const groundGeometry = new THREE.PlaneGeometry(50, 100);
-const groundMaterial = new THREE.MeshStandardMaterial({ 
-  color: 0x222222,
-  roughness: 0.8
-});
-const ground = new THREE.Mesh(groundGeometry, groundMaterial);
-ground.rotation.x = -Math.PI / 2;
-ground.position.y = -0.5;
-scene.add(ground);
+// Infinite ground system
+const groundSegments = [];
+const segmentLength = 50;
+const numSegments = 4;
 
-// Grid lines for depth perception
-const gridHelper = new THREE.GridHelper(100, 50, 0x333333, 0x222222);
-gridHelper.position.y = -0.49;
-scene.add(gridHelper);
+for (let i = 0; i < numSegments; i++) {
+  const groundGeometry = new THREE.PlaneGeometry(50, segmentLength);
+  const groundMaterial = new THREE.MeshStandardMaterial({ 
+    color: 0x222222,
+    roughness: 0.8
+  });
+  const ground = new THREE.Mesh(groundGeometry, groundMaterial);
+  ground.rotation.x = -Math.PI / 2;
+  ground.position.y = -0.5;
+  ground.position.z = i * segmentLength;
+  scene.add(ground);
+
+  const gridHelper = new THREE.GridHelper(segmentLength, 25, 0x333333, 0x222222);
+  gridHelper.position.y = -0.49;
+  gridHelper.position.z = i * segmentLength;
+  gridHelper.rotation.y = Math.PI / 2;
+  scene.add(gridHelper);
+
+  groundSegments.push({ ground, grid: gridHelper, zPosition: i * segmentLength });
+}
 
 // Game objects
 const gameState = new GameState();
@@ -49,6 +59,19 @@ function updateCamera() {
   const targetPos = player.position.clone().add(offset);
   camera.position.lerp(targetPos, 0.1);
   camera.lookAt(player.position.x, player.position.y + 1, player.position.z + 3);
+}
+
+// Update ground segments to loop
+function updateGroundSegments() {
+  groundSegments.forEach(segment => {
+    if (segment.zPosition < player.position.z - segmentLength) {
+      // Move this segment to the front
+      const maxZ = Math.max(...groundSegments.map(s => s.zPosition));
+      segment.zPosition = maxZ + segmentLength;
+      segment.ground.position.z = segment.zPosition;
+      segment.grid.position.z = segment.zPosition;
+    }
+  });
 }
 
 // Game loop
@@ -64,6 +87,7 @@ function animate(currentTime) {
   player.update(deltaTime, scene);
   enemyManager.update(deltaTime, player);
   updateCamera();
+  updateGroundSegments();
   
   // Update UI
   document.getElementById('score').textContent = `Score: ${gameState.score}`;
