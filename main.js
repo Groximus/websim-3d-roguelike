@@ -61,17 +61,9 @@ function updateCamera() {
   camera.lookAt(player.position.x, player.position.y + 1, player.position.z + 3);
 }
 
-// Update ground segments to loop
+// Update ground segments (no longer needed to loop, but keep for visual consistency)
 function updateGroundSegments() {
-  groundSegments.forEach(segment => {
-    if (segment.zPosition < player.position.z - segmentLength) {
-      // Move this segment to the front
-      const maxZ = Math.max(...groundSegments.map(s => s.zPosition));
-      segment.zPosition = maxZ + segmentLength;
-      segment.ground.position.z = segment.zPosition;
-      segment.grid.position.z = segment.zPosition;
-    }
-  });
+  // Ground segments stay fixed since player doesn't move forward
 }
 
 // Game loop

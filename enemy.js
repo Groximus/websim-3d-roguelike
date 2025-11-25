@@ -19,16 +19,16 @@ export class EnemyManager {
     // Spawn enemies
     this.spawnCooldown -= deltaTime;
     if (this.spawnCooldown <= 0) {
-      this.spawnEnemy(player.position.z);
+      this.spawnEnemy();
       this.spawnCooldown = this.spawnInterval;
       this.spawnInterval = Math.max(0.5, this.spawnInterval * 0.99);
     }
 
-    // Update enemies
+    // Update enemies - move toward player
     for (let i = this.enemies.length - 1; i >= 0; i--) {
       const enemy = this.enemies[i];
 
-      // Move towards player
+      // Move toward player
       const dirToPlayer = new THREE.Vector3()
         .subVectors(player.position, enemy.mesh.position)
         .normalize();
@@ -90,8 +90,8 @@ export class EnemyManager {
       }
       if (hitByBullet) continue;
 
-      // Remove if too far behind
-      if (enemy.mesh.position.z < player.position.z - 20) {
+      // Remove if too far behind player
+      if (enemy.mesh.position.z < player.position.z - 10) {
         this.scene.remove(enemy.mesh);
         this.scene.remove(enemy.label);
         this.enemies.splice(i, 1);
@@ -131,7 +131,7 @@ export class EnemyManager {
     this.scene.add(enemy.label);
   }
 
-  spawnEnemy(playerZ) {
+  spawnEnemy() {
     const geometry = new THREE.SphereGeometry(0.5, 16, 16);
     const material = new THREE.MeshStandardMaterial({ 
       color: 0xff4444,
@@ -141,7 +141,8 @@ export class EnemyManager {
     const mesh = new THREE.Mesh(geometry, material);
 
     const x = (Math.random() - 0.5) * 8;
-    const z = playerZ + 30 + Math.random() * 10;
+    // Enemies always spawn 30-40 units ahead of player
+    const z = 30 + Math.random() * 10;
     mesh.position.set(x, 0, z);
 
     // Calculate health with exponential scaling

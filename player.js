@@ -70,8 +70,7 @@ export class Player {
     this.position.x += (this.targetX - this.position.x) * this.moveSpeed * deltaTime;
     this.position.x = Math.max(-5, Math.min(5, this.position.x));
 
-    // Forward movement
-    this.position.z += this.forwardSpeed * deltaTime;
+    // Player stays at fixed Z position (no forward movement)
 
     this.mesh.position.copy(this.position);
 
@@ -91,12 +90,13 @@ export class Player {
       this.shootCooldown = this.shootInterval;
     }
 
-    // Update bullets
+    // Update bullets - shorter lifespan
     for (let i = this.bullets.length - 1; i >= 0; i--) {
       const bullet = this.bullets[i];
       bullet.position.z += 20 * deltaTime;
 
-      if (bullet.position.z > this.position.z + 50) {
+      // Shorter lifespan - only 15 units ahead
+      if (bullet.position.z > this.position.z + 15) {
         scene.remove(bullet);
         this.bullets.splice(i, 1);
       }
