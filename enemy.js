@@ -74,10 +74,8 @@ export class EnemyManager {
             this.enemies.splice(i, 1);
             this.gameState.score += 10;
 
-            // Chance to spawn companion
-            if (Math.random() < 0.15) {
-              player.addCompanion();
-            }
+            // TODO: Future updates will include progression mechanics
+            // where players can become stronger and level up
           }
 
           hitByBullet = true;
